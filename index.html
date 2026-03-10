@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Shreky Studio</title>
+    <style>
+        :root { --bg: #121212; --card: #1e1e1e; --accent: #bb86fc; --text: #e0e0e0; --red: #cf6679; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid #333; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        h1, h2 { color: var(--accent); margin-top: 0; }
+        .status-val { font-size: 24px; font-weight: bold; color: #03dac6; }
+        .log-box { height: 250px; overflow-y: auto; background: #000; color: #00ff00; padding: 10px; font-family: monospace; border-radius: 8px; font-size: 13px; border: 1px solid #444; }
+        .server-item { padding: 10px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; }
+        input { background: #333; border: 1px solid #444; color: white; padding: 10px; border-radius: 5px; width: calc(100% - 22px); margin-bottom: 10px; }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        button { flex: 1; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-red { background: var(--red); color: white; }
+        .btn-red:hover { opacity: 0.8; }
+        .btn-purple { background: var(--accent); color: black; }
+    </style>
+</head>
+<body>
+
+    <h1>Admin Control Center 🌐</h1>
+    
+    <div class="grid" id="dashboard">
+        </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js";
+        import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAMGWi_vGi9CFPp7CB2g-01qjrlSzu3eRE",
+            authDomain: "project-5920209004877444235.firebaseapp.com",
+            databaseURL: "https://project-5920209004877444235-default-rtdb.firebaseio.com",
+            projectId: "project-5920209004877444235",
+            storageBucket: "project-5920209004877444235.firebasestorage.app",
+            messagingSenderId: "432172052355",
+            appId: "1:432172052355:web:543a7c7ed56259872cd0b6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // בניית הממשק
+        document.getElementById('dashboard').innerHTML = `
+            <div class="card">
+                <h2>סטטיסטיקה</h2>
+                <p>שחקנים מחוברים: <span id="p-count" class="status-val">0</span></p>
+                <hr>
+                <h3>שרתים פעילים (3)</h3>
+                <div id="server-list">טוען שרתים...</div>
+            </div>
+
+            <div class="card">
+                <h2>Console Log (1)</h2>
+                <div class="log-box" id="logs">ממתין למידע מהמשחק...</div>
+            </div>
+
+            <div class="card" style="grid-column: span 2;">
+                <h2>שליחת פקודות לשחקן</h2>
+                <input type="text" id="target" placeholder="שם שחקן מדויק...">
+                <div class="btn-group">
+                    <button class="btn-red" onclick="doAction('Kill')">Kill</button>
+                    <button class="btn-red" onclick="doAction('Kick')">Kick</button>
+                    <button class="btn-red" onclick="doAction('Ban')">Ban</button>
+                    <button class="btn-purple" onclick="doAction('Message')">שלח הודעה</button>
+                </div>
+            </div>
+        `;
+
+        // עדכון נתונים בזמן אמת
+        onValue(ref(db, 'GlobalStats/TotalPlayers'), (s) => document.getElementById('p-count').innerText = s.val() || 0);
+
+        onValue(ref(db, 'GameLogs'), (snapshot) => {
+            const logBox = document.getElementById('logs');
+            logBox.innerHTML = '';
+            snapshot.forEach((child) => {
+                const data = child.val();
+                logBox.innerHTML += `<div>[${data.time}] ${data.msg}</div>`;
+            });
+            logBox.scrollTop = logBox.scrollHeight;
+        });
+
+        onValue(ref(db, 'ActiveServers'), (snapshot) => {
+            const list = document.getElementById('server-list');
+            list.innerHTML = '';
+            snapshot.forEach((child) => {
+                const s = child.val();
+                list.innerHTML += `<div class="server-item"><span>ID: ${child.key.slice(0,6)}...</span> <span>👤 ${s.Players}</span></div>`;
+            });
+        });
+
+        window.doAction = function(type) {
+            const name = document.getElementById('target').value;
+            if(!name) return alert("הכנס שם שחקן!");
+            push(ref(db, 'Commands'), {
+                action: type,
+                target: name,
+                time: Date.now()
+            });
+            alert("הפקודה " + type + " נשלחה!");
+        };
+    </script>
+</body>
+</html>
